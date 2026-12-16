@@ -20,12 +20,11 @@
   #hud{position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;
     justify-content:space-between;padding:10px 18px;pointer-events:none;
     color:var(--cream);font-weight:800;font-size:15px;letter-spacing:.5px;text-shadow:0 2px 0 #000}
-  #pad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:0;right:0;
-    display:flex;justify-content:center;gap:10px;opacity:.9}
+  #pad{margin-top:14px;display:flex;justify-content:center;gap:12px;opacity:.95}
   #pad button{width:64px;height:64px;border-radius:16px;border:5px solid var(--ink);
     background:var(--cream);font-size:26px;font-weight:900;color:var(--ink);line-height:1}
   #pad button:active{transform:translateY(2px);background:var(--gold)}
-  #pad .col{display:flex;flex-direction:column;gap:10px}
+  #pad .col{display:flex;flex-direction:column;gap:10px;justify-content:center}
   #over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
     background:rgba(8,20,14,.82);backdrop-filter:blur(3px);text-align:center;padding:24px}
   #over h1{margin:0 0 6px;color:var(--gold);font-size:34px;letter-spacing:1px;
@@ -63,9 +62,9 @@
   let CELL = 24, OX = 0, OY = 0, DPR = Math.min(devicePixelRatio || 1, 2);
 
   function layout(){
-    const pad = 18;
+    const pad = 14;
     const availW = innerWidth - pad*2;
-    const availH = innerHeight - 200;
+    const availH = innerHeight - 190;
     CELL = Math.floor(Math.min(availW / COLS, availH / ROWS));
     const w = CELL*COLS, h = CELL*ROWS;
     cv.width = w*DPR; cv.height = h*DPR;
@@ -76,7 +75,9 @@
 
   // ---- state ----
   const FORBIDDEN = {x: Math.floor(COLS/2), y: Math.floor(ROWS/2)};
-  let snake, dir, nextDir, apple, serpent, tick, timer, score, dead, deadReason, running;
+  let snake = null, dir = {x:0,y:-1}, nextDir = {x:0,y:-1}, apple = null,
+      serpent = {x:1,y:1,dir:{x:1,y:0},len:3,body:[]},
+      tick = 190, timer = null, score = 0, dead = false, deadReason = null, running = false;
 
   function reset(){
     const sx = Math.floor(COLS/2), sy = ROWS-4;
@@ -87,9 +88,7 @@
     spawnApple();
     document.getElementById('over').style.display = 'none';
     updateHud();
-    clearInterval(timer);
-    timer = setInterval(step, 0); // placeholder, replaced by loop
-    clearInterval(timer);
+    if (timer) clearInterval(timer);
     timer = setInterval(() => { if(running) step(); }, tick);
     draw();
   }
@@ -186,6 +185,7 @@
   function px(x){ return x*CELL; }
 
   function draw(){
+    if (!snake || !serpent || !serpent.body) return;
     const w = CELL*COLS, h = CELL*ROWS;
     // ground
     ctx.fillStyle = '#1d4d32';
@@ -300,9 +300,9 @@
   cv.addEventListener('touchend', ()=>{ tracking=false; }, {passive:true});
 
   document.getElementById('again').addEventListener('click', reset);
-  addEventListener('resize', layout);
-  layout();
+  addEventListener('resize', () => { layout(); draw(); });
   reset();
+  layout();
 })();
 </script>
 </body>
