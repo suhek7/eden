@@ -22,6 +22,7 @@
   #hud{position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;
     justify-content:space-between;padding:10px 18px;pointer-events:none;
     color:var(--cream);font-weight:800;font-size:15px;letter-spacing:.5px;text-shadow:0 2px 0 #000}
+  #who{font-size:10px;letter-spacing:2px;color:#9fe0b5;align-self:center;text-shadow:0 1px 0 #000}
   #pad{margin-top:14px;display:grid;grid-template-columns:repeat(3,var(--btn));
     grid-template-rows:repeat(3,var(--btn));gap:8px;justify-content:center;opacity:.95}
   #pad button{width:var(--btn);height:var(--btn);border-radius:16px;border:5px solid var(--ink);
@@ -47,7 +48,7 @@
 <body>
 <div id="wrap">
   <canvas id="c"></canvas>
-  <div id="hud"><span id="score">FRUIT 0</span><span id="trail">TRAIL 0</span></div>
+  <div id="hud"><span id="score">FRUIT 0</span><span id="who">ADAM &amp; EVE</span><span id="trail">TRAIL 0</span></div>
   <div id="pad">
     <button data-d="up" aria-label="up">▲</button>
     <button data-d="left" aria-label="left">◀</button>
@@ -244,59 +245,76 @@
     const ink = '#12100f';
     ctx.save();
     ctx.translate(p.x*C + C/2, p.y*C + C/2);
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     // shadow
     ctx.fillStyle = 'rgba(0,0,0,.30)';
-    ctx.beginPath(); ctx.ellipse(0, C*0.42, C*0.32, C*0.11, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, C*0.46, C*0.30, C*0.10, 0, 0, Math.PI*2); ctx.fill();
 
     const skin = '#f3caa2';
     const robe = kind==='adam' ? '#5f93d8' : '#d9648e';
     const hair = '#3a2a1e';
 
-    // Eve's hair sits behind her head
+    // Eve's long hair sits behind her
     if (kind==='eve'){
-      ctx.beginPath(); ctx.arc(0, -C*0.24, C*0.26, 0, Math.PI*2);
+      ctx.beginPath(); ctx.arc(0, -C*0.22, C*0.24, 0, Math.PI*2);
       ctx.fillStyle = hair; ctx.fill();
-      ctx.beginPath(); ctx.roundRect(-C*0.27, -C*0.24, C*0.11, C*0.42, C*0.05);
-      ctx.roundRect(C*0.16, -C*0.24, C*0.11, C*0.42, C*0.05);
+      ctx.beginPath();
+      ctx.moveTo(-C*0.27,-C*0.26); ctx.lineTo(-C*0.15,-C*0.26);
+      ctx.lineTo(-C*0.18, C*0.18); ctx.lineTo(-C*0.30, C*0.18); ctx.closePath();
+      ctx.moveTo( C*0.27,-C*0.26); ctx.lineTo( C*0.15,-C*0.26);
+      ctx.lineTo( C*0.18, C*0.18); ctx.lineTo( C*0.30, C*0.18); ctx.closePath();
       ctx.fill();
     }
 
     // body
     ctx.beginPath();
     if (kind==='adam'){
-      ctx.moveTo(-C*0.24, C*0.02); ctx.lineTo(C*0.24, C*0.02);
-      ctx.lineTo(C*0.20, C*0.44); ctx.lineTo(-C*0.20, C*0.44);
+      ctx.moveTo(-C*0.22, C*0.04); ctx.lineTo(C*0.22, C*0.04);
+      ctx.lineTo(C*0.19, C*0.46); ctx.lineTo(-C*0.19, C*0.46);
     } else {
-      ctx.moveTo(-C*0.20, C*0.02); ctx.lineTo(C*0.20, C*0.02);
-      ctx.lineTo(C*0.31, C*0.44); ctx.lineTo(-C*0.31, C*0.44);
+      ctx.moveTo(-C*0.18, C*0.04); ctx.lineTo(C*0.18, C*0.04);
+      ctx.lineTo(C*0.30, C*0.46); ctx.lineTo(-C*0.30, C*0.46);
     }
     ctx.closePath();
     ctx.fillStyle = robe; ctx.fill();
     ctx.lineWidth = Math.max(1.6, C*0.08); ctx.strokeStyle = ink; ctx.stroke();
 
+    // arms, swinging clear of the body
+    ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.4, C*0.07);
+    ctx.beginPath();
+    ctx.moveTo(-C*0.22, C*0.10); ctx.lineTo(-C*0.32, C*0.28);
+    ctx.moveTo( C*0.22, C*0.10); ctx.lineTo( C*0.32, C*0.28);
+    ctx.stroke();
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.arc(-C*0.33, C*0.30, C*0.055, 0, Math.PI*2);
+    ctx.arc( C*0.33, C*0.30, C*0.055, 0, Math.PI*2);
+    ctx.fill();
+
     // head
-    ctx.beginPath(); ctx.arc(0, -C*0.24, C*0.21, 0, Math.PI*2);
+    ctx.beginPath(); ctx.arc(0, -C*0.24, C*0.20, 0, Math.PI*2);
     ctx.fillStyle = skin; ctx.fill();
     ctx.lineWidth = Math.max(1.6, C*0.08); ctx.strokeStyle = ink; ctx.stroke();
 
-    // hair cap
-    ctx.beginPath(); ctx.arc(0, -C*0.26, C*0.215, Math.PI*1.02, Math.PI*1.98);
+    // hair
+    ctx.beginPath(); ctx.arc(0, -C*0.26, C*0.205, Math.PI*1.06, Math.PI*1.94);
     ctx.closePath(); ctx.fillStyle = hair; ctx.fill();
 
     if (kind==='eve'){
-      // a small flower
-      ctx.beginPath(); ctx.arc(C*0.16, -C*0.40, C*0.055, 0, Math.PI*2);
+      ctx.beginPath(); ctx.arc(C*0.15, -C*0.38, C*0.055, 0, Math.PI*2);
       ctx.fillStyle = '#fff6e0'; ctx.fill();
     }
 
-    // eyes, looking where they walk
-    const ex = (d.x||0)*C*0.05, ey = (d.y||0)*C*0.05;
+    // face: eyes looking where they walk, and a small mouth
+    const ex = (d.x||0)*C*0.045, ey = (d.y||0)*C*0.05;
     ctx.fillStyle = ink;
     ctx.beginPath();
-    ctx.arc(-C*0.075 + ex, -C*0.23 + ey, C*0.038, 0, Math.PI*2);
-    ctx.arc( C*0.075 + ex, -C*0.23 + ey, C*0.038, 0, Math.PI*2);
+    ctx.arc(-C*0.075 + ex, -C*0.20 + ey, C*0.055, 0, Math.PI*2);
+    ctx.arc( C*0.075 + ex, -C*0.20 + ey, C*0.055, 0, Math.PI*2);
     ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.2, C*0.055);
+    ctx.beginPath(); ctx.arc(ex*0.5, -C*0.13 + ey*0.4, C*0.06, Math.PI*0.15, Math.PI*0.85);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -330,26 +348,41 @@
   }
 
   function drawTree(C){
-    const fx = FORBIDDEN.x*C, fy = FORBIDDEN.y*C;
-    // the danger ring sits exactly on the one-cell hitbox
+    const cx = FORBIDDEN.x*C + C/2, fy = FORBIDDEN.y*C;
+    // the dashed ring marks the exact one-cell hitbox
     ctx.save();
-    ctx.setLineDash([C*0.16, C*0.11]);
-    ctx.lineWidth = Math.max(1.6, C*0.07);
-    ctx.strokeStyle = 'rgba(224,71,47,.8)';
-    ctx.beginPath(); ctx.arc(fx+C/2, fy+C/2, C*0.47, 0, Math.PI*2); ctx.stroke();
+    ctx.setLineDash([C*0.15, C*0.11]);
+    ctx.lineWidth = Math.max(1.4, C*0.06);
+    ctx.strokeStyle = 'rgba(224,71,47,.75)';
+    ctx.beginPath(); ctx.arc(cx, fy+C/2, C*0.47, 0, Math.PI*2); ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = 'rgba(8,23,15,.35)';
-    ctx.beginPath(); ctx.arc(fx+C/2, fy+C/2, C*0.56, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#5a3a22'; ctx.strokeStyle = '#12100f'; ctx.lineWidth = 2;
-    ctx.fillRect(fx+C*0.43, fy+C*0.54, C*0.14, C*0.34);
-    ctx.strokeRect(fx+C*0.43, fy+C*0.54, C*0.14, C*0.34);
+    // trunk
+    ctx.fillStyle = '#6b4526'; ctx.strokeStyle = '#12100f'; ctx.lineWidth = Math.max(1.6, C*0.07);
     ctx.beginPath();
-    ctx.arc(fx+C*0.5, fy+C*0.44, C*0.42, 0, Math.PI*2);
-    ctx.fillStyle = '#173f28'; ctx.fill(); ctx.stroke();
+    ctx.moveTo(cx - C*0.075, fy + C*0.94);
+    ctx.lineTo(cx - C*0.05, fy + C*0.58);
+    ctx.lineTo(cx + C*0.05, fy + C*0.58);
+    ctx.lineTo(cx + C*0.075, fy + C*0.94);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // leafy canopy
     ctx.beginPath();
-    ctx.arc(fx+C*0.5, fy+C*0.44, C*0.15, 0, Math.PI*2);
-    ctx.fillStyle = '#e0472f'; ctx.fill(); ctx.stroke();
+    ctx.moveTo(cx, fy + C*0.10);
+    ctx.bezierCurveTo(cx + C*0.36, fy + C*0.02, cx + C*0.40, fy + C*0.40, cx + C*0.20, fy + C*0.52);
+    ctx.bezierCurveTo(cx + C*0.34, fy + C*0.64, cx + C*0.10, fy + C*0.72, cx, fy + C*0.62);
+    ctx.bezierCurveTo(cx - C*0.10, fy + C*0.72, cx - C*0.34, fy + C*0.64, cx - C*0.20, fy + C*0.52);
+    ctx.bezierCurveTo(cx - C*0.40, fy + C*0.40, cx - C*0.36, fy + C*0.02, cx, fy + C*0.10);
+    ctx.closePath();
+    ctx.fillStyle = '#2f7d4f'; ctx.fill();
+    ctx.lineWidth = Math.max(1.6, C*0.07); ctx.strokeStyle = '#12100f'; ctx.stroke();
+
+    // the fruit that ends the run
+    ctx.beginPath(); ctx.arc(cx, fy + C*0.40, C*0.13, 0, Math.PI*2);
+    ctx.fillStyle = '#e0472f'; ctx.fill();
+    ctx.lineWidth = Math.max(1.4, C*0.06); ctx.strokeStyle = '#12100f'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx - C*0.04, fy + C*0.36, C*0.03, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill();
   }
 
   function drawSerpent(C){
