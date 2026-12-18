@@ -9,22 +9,28 @@
   :root{
     --ink:#12100f; --leaf:#2f7d4f; --leaf2:#3f9a63; --sky:#7ecbf4;
     --apple:#e0472f; --gold:#ffcd48; --cream:#fff6e0;
+    --btn:clamp(50px,14vw,66px);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;margin:0;background:#08170f;overflow:hidden;
     font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,sans-serif;
     user-select:none;-webkit-user-select:none;touch-action:none}
   #wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  canvas{display:block;background:#0d2a18;border:6px solid var(--ink);border-radius:14px;
+  canvas{display:block;box-sizing:content-box;background:#0d2a18;border:6px solid var(--ink);border-radius:14px;
     box-shadow:0 10px 0 rgba(0,0,0,.45)}
   #hud{position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;
     justify-content:space-between;padding:10px 18px;pointer-events:none;
     color:var(--cream);font-weight:800;font-size:15px;letter-spacing:.5px;text-shadow:0 2px 0 #000}
-  #pad{margin-top:14px;display:flex;justify-content:center;gap:12px;opacity:.95}
-  #pad button{width:64px;height:64px;border-radius:16px;border:5px solid var(--ink);
-    background:var(--cream);font-size:26px;font-weight:900;color:var(--ink);line-height:1}
+  #pad{margin-top:14px;display:grid;grid-template-columns:repeat(3,var(--btn));
+    grid-template-rows:repeat(3,var(--btn));gap:8px;justify-content:center;opacity:.95}
+  #pad button{width:var(--btn);height:var(--btn);border-radius:16px;border:5px solid var(--ink);
+    background:var(--cream);font-size:calc(var(--btn)*.42);font-weight:900;color:var(--ink);line-height:1;
+    padding:0;display:block}
   #pad button:active{transform:translateY(2px);background:var(--gold)}
-  #pad .col{display:flex;flex-direction:column;gap:10px;justify-content:center}
+  #pad [data-d="up"]{grid-area:1/2}
+  #pad [data-d="left"]{grid-area:2/1}
+  #pad [data-d="right"]{grid-area:2/3}
+  #pad [data-d="down"]{grid-area:3/2}
   #over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
     background:rgba(8,20,14,.82);backdrop-filter:blur(3px);text-align:center;padding:24px}
   #over h1{margin:0 0 6px;color:var(--gold);font-size:34px;letter-spacing:1px;
@@ -42,9 +48,10 @@
   <canvas id="c"></canvas>
   <div id="hud"><span id="score">FRUIT 0</span><span id="len">LENGTH 3</span></div>
   <div id="pad">
-    <div class="col"><button data-d="up">▲</button></div>
-    <div class="col"><button data-d="left">◀</button><button data-d="right">▶</button></div>
-    <div class="col"><button data-d="down">▼</button></div>
+    <button data-d="up" aria-label="up">▲</button>
+    <button data-d="left" aria-label="left">◀</button>
+    <button data-d="right" aria-label="right">▶</button>
+    <button data-d="down" aria-label="down">▼</button>
   </div>
   <div id="over">
     <div class="tag" id="tag">THE GARDEN</div>
@@ -59,13 +66,17 @@
   const cv = document.getElementById('c');
   const ctx = cv.getContext('2d');
   const COLS = 15, ROWS = 22;
-  let CELL = 24, OX = 0, OY = 0, DPR = Math.min(devicePixelRatio || 1, 2);
+  let CELL = 24, DPR = Math.min(devicePixelRatio || 1, 2);
 
   function layout(){
-    const pad = 14;
-    const availW = innerWidth - pad*2;
-    const availH = innerHeight - 190;
-    CELL = Math.floor(Math.min(availW / COLS, availH / ROWS));
+    const padEl = document.getElementById('pad');
+    const hudEl = document.getElementById('hud');
+    const gutter = 16, border = 12;
+    const padH = padEl.offsetHeight + 14;   // + margin-top
+    const hudH = hudEl.offsetHeight + 12;
+    const availW = innerWidth - 28 - border;
+    const availH = innerHeight - padH - hudH - gutter;
+    CELL = Math.max(10, Math.floor(Math.min(availW / COLS, availH / ROWS)));
     const w = CELL*COLS, h = CELL*ROWS;
     cv.width = w*DPR; cv.height = h*DPR;
     cv.style.width = w+'px'; cv.style.height = h+'px';
@@ -76,21 +87,26 @@
   // ---- state ----
   const FORBIDDEN = {x: Math.floor(COLS/2), y: Math.floor(ROWS/2)};
   let snake = null, dir = {x:0,y:-1}, nextDir = {x:0,y:-1}, apple = null,
-      serpent = {x:1,y:1,dir:{x:1,y:0},len:3,body:[]},
-      tick = 190, timer = null, score = 0, dead = false, deadReason = null, running = false;
+      serpent = {x:1,y:1,dir:{x:0,y:1},len:3,body:[]},
+      tick = 190, timer = null, score = 0, dead = false, deadReason = null,
+      running = false, started = false;
 
   function reset(){
     const sx = Math.floor(COLS/2), sy = ROWS-4;
     snake = [{x:sx,y:sy},{x:sx,y:sy+1},{x:sx,y:sy+2}];
     dir = {x:0,y:-1}; nextDir = dir;
-    serpent = {x:1,y:1,dir:{x:1,y:0},len:3,body:[{x:1,y:1},{x:0,y:1},{x:-1,y:1}]};
-    score = 0; tick = 190; dead = false; deadReason = null; running = true;
+    serpent = {x:1,y:1,dir:{x:0,y:1},len:3,body:[{x:1,y:1},{x:1,y:2},{x:1,y:3}]};
+    score = 0; tick = 190; dead = false; deadReason = null; running = true; started = false;
     spawnApple();
     document.getElementById('over').style.display = 'none';
     updateHud();
-    if (timer) clearInterval(timer);
-    timer = setInterval(() => { if(running) step(); }, tick);
+    arm();
     draw();
+  }
+
+  function arm(){
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => { if (running && started) step(); }, tick);
   }
 
   function freeCell(){
@@ -117,14 +133,16 @@
     const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
 
     if (head.x<0 || head.y<0 || head.x>=COLS || head.y>=ROWS) return die('wall');
-    if (snake.some(s=>s.x===head.x&&s.y===head.y)) return die('self');
+    const eating = (head.x===apple.x && head.y===apple.y);
+    const body = eating ? snake : snake.slice(0,-1);   // the tail cell frees up this tick
+    if (body.some(s=>s.x===head.x&&s.y===head.y)) return die('self');
     if (head.x===FORBIDDEN.x && head.y===FORBIDDEN.y) return die('fall');
 
     snake.unshift(head);
-    if (head.x===apple.x && head.y===apple.y){
+    if (eating){
       score++; spawnApple();
       tick = Math.max(95, tick - 5);
-      clearInterval(timer); timer = setInterval(()=>{ if(running) step(); }, tick);
+      arm();
     } else {
       snake.pop();
     }
@@ -138,23 +156,32 @@
   function moveSerpent(){
     const h = serpent.body[0];
     const tx = snake[0].x, ty = snake[0].y;
-    const dx = tx - h.x, dy = ty - h.y;
-    const opts = [];
-    if (Math.abs(dx) > Math.abs(dy)) { opts.push({x:Math.sign(dx),y:0}); opts.push({x:0,y:Math.sign(dy)}); }
-    else { opts.push({x:0,y:Math.sign(dy)}); opts.push({x:Math.sign(dx),y:0}); }
-    let chosen = null;
-    for (const o of opts){
-      if (!o.x && !o.y) continue;
-      const nx = h.x+o.x, ny = h.y+o.y;
-      if (nx<0||ny<0||nx>=COLS||ny>=ROWS) continue;
-      if (nx===FORBIDDEN.x && ny===FORBIDDEN.y) continue;   // serpent avoids the tree
-      if (serpent.body.some((s,i)=>i<serpent.body.length-1 && s.x===nx && s.y===ny)) continue;
-      chosen = o; break;
+    const dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+    const legal = d => {
+      const nx = h.x+d.x, ny = h.y+d.y;
+      if (nx<0||ny<0||nx>=COLS||ny>=ROWS) return false;
+      if (nx===FORBIDDEN.x && ny===FORBIDDEN.y) return false;   // serpent avoids the tree
+      if (serpent.body.some((s,i)=>i<serpent.body.length-1 && s.x===nx && s.y===ny)) return false;
+      return true;
+    };
+    const dist = d => Math.abs(h.x+d.x-tx) + Math.abs(h.y+d.y-ty);
+    let chosen = null, best = 1e9;
+    for (const d of dirs){
+      if (d.x===-serpent.dir.x && d.y===-serpent.dir.y) continue;   // no instant reverse
+      if (!legal(d)) continue;
+      const s = dist(d);
+      if (s < best){ best = s; chosen = d; }
     }
-    if (!chosen) chosen = serpent.dir;
+    if (!chosen){
+      for (const d of dirs){
+        if (!legal(d)) continue;
+        const s = dist(d);
+        if (s < best){ best = s; chosen = d; }
+      }
+    }
+    if (!chosen) return;                     // boxed in: hold position
     serpent.dir = chosen;
-    const nh = {x:h.x+chosen.x, y:h.y+chosen.y};
-    serpent.body.unshift(nh);
+    serpent.body.unshift({x:h.x+chosen.x, y:h.y+chosen.y});
     if (serpent.body.length > serpent.len) serpent.body.pop();
   }
 
@@ -177,13 +204,12 @@
       tag.textContent='THE GARDEN'; t.textContent='CLOSED IN';
       sub.textContent='You reached the edge of the garden.';
     }
+    updateHud();
     over.style.display = 'flex';
     draw();
   }
 
   // ---- drawing ----
-  function px(x){ return x*CELL; }
-
   function draw(){
     if (!snake || !serpent || !serpent.body) return;
     const w = CELL*COLS, h = CELL*ROWS;
@@ -194,30 +220,24 @@
     ctx.fillStyle = 'rgba(255,255,255,.035)';
     for (let y=0;y<ROWS;y+=2) ctx.fillRect(0, y*CELL, w, CELL);
 
-    // forbidden tree
-    const fx = FORBIDDEN.x*CELL, fy = FORBIDDEN.y*CELL;
-    ctx.save();
-    ctx.fillStyle = '#0f2f1f';
+    // forbidden tree — drawn to its real one-cell hitbox
+    const fx = FORBIDDEN.x*CELL, fy = FORBIDDEN.y*CELL, C = CELL;
+    ctx.fillStyle = 'rgba(8,23,15,.35)';
     ctx.beginPath();
-    ctx.arc(fx+CELL/2, fy+CELL/2, CELL*1.6, 0, Math.PI*2);
+    ctx.arc(fx+C/2, fy+C/2, C*0.58, 0, Math.PI*2);
     ctx.fill();
-    ctx.restore();
     // trunk
     ctx.fillStyle = '#5a3a22'; ctx.strokeStyle = '#12100f'; ctx.lineWidth = 2;
-    ctx.fillRect(fx+CELL*0.35, fy+CELL*0.55, CELL*0.3, CELL*0.9);
-    ctx.strokeRect(fx+CELL*0.35, fy+CELL*0.55, CELL*0.3, CELL*0.9);
+    ctx.fillRect(fx+C*0.42, fy+C*0.52, C*0.16, C*0.38);
+    ctx.strokeRect(fx+C*0.42, fy+C*0.52, C*0.16, C*0.38);
     // canopy
     ctx.beginPath();
-    ctx.arc(fx+CELL/2, fy+CELL*0.35, CELL*0.72, 0, Math.PI*2);
+    ctx.arc(fx+C*0.5, fy+C*0.44, C*0.44, 0, Math.PI*2);
     ctx.fillStyle = '#173f28'; ctx.fill(); ctx.stroke();
     // the fruit
     ctx.beginPath();
-    ctx.arc(fx+CELL/2, fy+CELL*0.45, CELL*0.30, 0, Math.PI*2);
+    ctx.arc(fx+C*0.5, fy+C*0.44, C*0.16, 0, Math.PI*2);
     ctx.fillStyle = '#e0472f'; ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(fx+CELL/2, fy+CELL*0.18);
-    ctx.lineTo(fx+CELL*0.62, fy+CELL*0.08);
-    ctx.stroke();
 
     // apple
     if (apple){
@@ -260,11 +280,32 @@
     ctx.arc(hd.x*CELL+CELL*0.36, hd.y*CELL+CELL*0.40, CELL*0.075, 0, Math.PI*2);
     ctx.arc(hd.x*CELL+CELL*0.64, hd.y*CELL+CELL*0.40, CELL*0.075, 0, Math.PI*2);
     ctx.fill();
+
+    // ready hint
+    if (!started){
+      ctx.save();
+      ctx.font = '800 ' + Math.max(11, Math.round(CELL*0.55)) + 'px ui-rounded,system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4; ctx.strokeStyle = '#12100f';
+      ctx.strokeText('SWIPE OR TAP AN ARROW', w/2, CELL*1.2);
+      ctx.fillStyle = '#fff6e0';
+      ctx.fillText('SWIPE OR TAP AN ARROW', w/2, CELL*1.2);
+      ctx.restore();
+    }
   }
 
   // ---- input ----
+  function startRun(nx,ny){
+    started = true;
+    dir = {x:nx,y:ny}; nextDir = dir;
+    const h = snake[0];
+    snake = [h];
+    for (let i=1;i<3;i++) snake.push({x:h.x-nx*i, y:h.y-ny*i});
+    arm(); updateHud(); draw();
+  }
   function setDir(nx,ny){
     if (!running) return;
+    if (!started){ startRun(nx,ny); return; }
     if (nx === -dir.x && ny === -dir.y) return;
     nextDir = {x:nx,y:ny};
   }
@@ -300,7 +341,7 @@
   cv.addEventListener('touchend', ()=>{ tracking=false; }, {passive:true});
 
   document.getElementById('again').addEventListener('click', reset);
-  addEventListener('resize', () => { layout(); draw(); });
+  addEventListener('resize', () => { layout(); });
   reset();
   layout();
 })();
